@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contacto rápido · ventana siempre visible</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; text-align: center; padding: 20px; box-sizing: border-box; }
+    h2 { margin: 0 0 6px; }
+    p { margin: 6px 0; font-size: 14px; color: #cbd5e1; max-width: 380px; }
+    button { background: #2563eb; color: white; border: none; padding: 14px 24px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 16px; }
+    button:hover { background: #1d4ed8; }
+    .aviso { margin-top: 20px; font-size: 13px; color: #94a3b8; max-width: 380px; line-height: 1.5; }
+    .ok { color: #4ade80; } .err { color: #f87171; }
+    input { margin-top: 14px; width: min(380px, 90vw); box-sizing: border-box; height: 38px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; padding: 0 10px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h2>📌 Modo ventana siempre visible</h2>
+  <p>Hacé clic abajo para fijar el panel por encima de tus otras aplicaciones.</p>
+  <input id="urlManual" type="text" placeholder="Dirección de la app (…/exec)" style="display:none">
+  <button id="btnAutorizar" type="button">Autorizar y fijar ventana flotante</button>
+  <div class="aviso" id="estado">⚠️ <strong>Importante:</strong> no cierres esta pestaña mientras uses la ventana flotante. Podés minimizarla.</div>
+
+  <script>
+    // La dirección de la app llega por ?app=… (alojado afuera) o inyectada por la propia app (pestaña generada).
+    var INYECTADA = "__APP_URL__";
+    var params = new URLSearchParams(window.location.search);
+    var urlBase = params.get("app") || (INYECTADA.indexOf("http") === 0 ? INYECTADA : "");
+    var estado = document.getElementById("estado");
+    var campo = document.getElementById("urlManual");
+    var decir = function (html, cls) { estado.className = "aviso " + (cls || ""); estado.innerHTML = html; };
+
+    if (!urlBase) {
+      try { campo.value = localStorage.getItem("lanzadorUrl") || ""; } catch (e) {}
+      campo.style.display = "";
+    }
+
+    document.getElementById("btnAutorizar").addEventListener("click", async function () {
+      var base = urlBase || campo.value.trim();
+      if (!base) { decir("Pegá la dirección de la app (la que termina en /exec).", "err"); return; }
+      if (!("documentPictureInPicture" in window)) { decir("Este navegador no tiene la ventana flotante. Usá Chrome o Edge actualizado.", "err"); return; }
+      if (!urlBase) { try { localStorage.setItem("lanzadorUrl", base); } catch (e) {} }
+      try {
+        var pip = await documentPictureInPicture.requestWindow({ width: 380, height: 540 });
+        var iframe = document.createElement("iframe");
+        iframe.src = base + (base.indexOf("?") >= 0 ? "&" : "?") + "m=flotante";
+        iframe.style.cssText = "width:100%;height:100vh;border:0;display:block";
+        pip.document.body.style.cssText = "margin:0;overflow:hidden";
+        pip.document.body.appendChild(iframe);
+        // No se llama a window.close(): si esta pestaña se cierra, se cierra la ventana flotante.
+        var t0 = Date.now();
+        decir("✅ <strong>Ventana flotante activa.</strong> Podés minimizar esta pestaña, pero no la cierres.", "ok");
+        document.getElementById("btnAutorizar").textContent = "Volver a abrir ventana flotante";
+        pip.addEventListener("pagehide", function () {
+          decir("La ventana flotante se cerró a los " + ((Date.now() - t0) / 1000).toFixed(1) + " s. Podés abrirla de nuevo.", "err");
+        });
+      } catch (err) {
+        decir("No se pudo abrir: " + (err && err.name ? err.name + " · " : "") + (err && err.message ? err.message : err), "err");
+      }
+    });
+  </script>
+</body>
+</html>
