@@ -44,7 +44,9 @@
       try {
         var pip = await documentPictureInPicture.requestWindow({ width: 380, height: 540 });
         var iframe = document.createElement("iframe");
-        iframe.src = base + (base.indexOf("?") >= 0 ? "&" : "?") + "m=flotante";
+        // El usuario llega en el # de la dirección (no viaja a GitHub). Se lo pasa a la ventana flotante.
+        var usuario = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("u") || "";
+        iframe.src = base + (base.indexOf("?") >= 0 ? "&" : "?") + "m=flotante" + (usuario ? "&u=" + encodeURIComponent(usuario) : "");
         iframe.style.cssText = "width:100%;height:100vh;border:0;display:block";
         pip.document.body.style.cssText = "margin:0;overflow:hidden";
         pip.document.body.appendChild(iframe);
