@@ -19,6 +19,7 @@
   <h2>📌 Modo ventana siempre visible</h2>
   <p>Hacé clic abajo para fijar el panel por encima de tus otras aplicaciones.</p>
   <input id="urlManual" type="text" placeholder="Dirección de la app (…/exec)" style="display:none">
+  <button id="btnPermiso" type="button" style="display:none;background:#475569">Permitir lectura del portapapeles (una sola vez)</button>
   <button id="btnAutorizar" type="button">Autorizar y fijar ventana flotante</button>
   <div class="aviso" id="estado">⚠️ <strong>Importante:</strong> no cierres esta pestaña mientras uses la ventana flotante. Podés minimizarla.</div>
 
@@ -35,6 +36,20 @@
       try { campo.value = localStorage.getItem("lanzadorUrl") || ""; } catch (e) {}
       campo.style.display = "";
     }
+
+    // Permiso del portapapeles: se pide desde esta pestaña (la ventana flotante no puede mostrar el aviso del navegador).
+    var btnPermiso = document.getElementById("btnPermiso");
+    (async function () {
+      try {
+        var st = await navigator.permissions.query({ name: "clipboard-read" });
+        var ap = function () { btnPermiso.style.display = st.state === "granted" ? "none" : ""; };
+        ap(); st.onchange = ap;
+      } catch (e) { btnPermiso.style.display = ""; }
+    })();
+    btnPermiso.addEventListener("click", async function () {
+      try { await navigator.clipboard.readText(); btnPermiso.style.display = "none"; decir("✅ Permiso del portapapeles concedido. Ya podés abrir la ventana flotante.", "ok"); }
+      catch (err) { decir("No se pudo conceder el permiso (" + (err && err.name ? err.name : "error") + "). Tocá el candado de la barra de direcciones y permití el portapapeles.", "err"); }
+    });
 
     document.getElementById("btnAutorizar").addEventListener("click", async function () {
       var base = urlBase || campo.value.trim();
