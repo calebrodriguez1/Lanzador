@@ -26,6 +26,7 @@
   <script>
     // La dirección de la app llega por ?app=… (alojado afuera) o inyectada por la propia app (pestaña generada).
     var INYECTADA = "__APP_URL__";
+    var USUARIO_INY = "__APP_USER__";   // lo completa la app al descargar el lanzador; en GitHub queda sin completar
     var params = new URLSearchParams(window.location.search);
     var urlBase = params.get("app") || (INYECTADA.indexOf("http") === 0 ? INYECTADA : "");
     var estado = document.getElementById("estado");
@@ -60,7 +61,7 @@
         var pip = await documentPictureInPicture.requestWindow({ width: 340, height: 500 });
         var iframe = document.createElement("iframe");
         // El usuario llega en el # de la dirección (no viaja a GitHub). Se lo pasa a la ventana flotante.
-        var usuario = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("u") || "";
+        var usuario = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("u") || (USUARIO_INY.indexOf("__") === 0 ? "" : USUARIO_INY);
         iframe.allow = "clipboard-write; clipboard-read";
         var urlFlot = function (extra) { return base + (base.indexOf("?") >= 0 ? "&" : "?") + "m=flotante" + (usuario ? "&u=" + encodeURIComponent(usuario) : "") + (extra || ""); };
         iframe.src = urlFlot();
