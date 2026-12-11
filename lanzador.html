@@ -68,10 +68,43 @@
         // La app pide recargarse sola cuando hay una versión nueva (botón "Actualizar ahora" de la ventana flotante).
         pip.addEventListener("message", function (ev) {
           if (ev && ev.data && ev.data.tkReloadFlot) iframe.src = urlFlot("&_v=" + Date.now());
+          if (ev && ev.data && ev.data.tkMinimize) minimizar();
+          if (ev && ev.data && ev.data.tkRestore) restaurar(false);
         });
         iframe.style.cssText = "width:100%;height:100vh;border:0;display:block";
         pip.document.body.style.cssText = "margin:0;overflow:hidden";
+        // Barra mínima: aparece cuando la ventana está minimizada (solo queda la barra de direcciones del navegador y esta franja).
+        var barra = pip.document.createElement("div");
+        barra.style.cssText = "display:none;height:30px;align-items:center;justify-content:space-between;gap:8px;padding:0 8px;background:#0f172a;color:#e2e8f0;font:12px system-ui,sans-serif;box-sizing:border-box;overflow:hidden";
+        barra.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Contacto rápido</span><button type="button" id="tkRest" style="background:#2563eb;color:#fff;border:0;border-radius:6px;padding:3px 10px;font:600 12px system-ui,sans-serif;cursor:pointer">Restaurar</button>';
+        pip.document.body.appendChild(barra);
         pip.document.body.appendChild(iframe);
+        var minimizado = false, altoPrevio = 0, ignorarResize = 0;
+        var avisar = function (d) { try { iframe.contentWindow.postMessage(d, "*"); } catch (e) {} };
+        var ALTO_BARRA = 30;
+        function minimizar() {
+          if (minimizado) return;
+          altoPrevio = pip.innerHeight;
+          try {
+            ignorarResize = Date.now() + 800;
+            iframe.style.display = "none"; barra.style.display = "flex";
+            pip.resizeBy(0, ALTO_BARRA - pip.innerHeight);
+            minimizado = true; avisar({ tkMin: "ok" });
+          } catch (e) {
+            iframe.style.display = "block"; barra.style.display = "none";
+            avisar({ tkMin: "error", detalle: (e && e.name) || "" });
+          }
+        }
+        function restaurar(sinTamano) {
+          if (!minimizado) return;
+          minimizado = false;
+          iframe.style.display = "block"; barra.style.display = "none";
+          if (!sinTamano) { try { ignorarResize = Date.now() + 800; pip.resizeBy(0, (altoPrevio || 500) - pip.innerHeight); } catch (e) {} }
+          avisar({ tkMin: "restaurada" });
+        }
+        pip.document.getElementById("tkRest").addEventListener("click", function () { restaurar(false); });
+        // Si la persona agranda la ventana a mano estando minimizada, se vuelve a mostrar el contenido.
+        pip.addEventListener("resize", function () { if (minimizado && Date.now() > ignorarResize && pip.innerHeight > 120) restaurar(true); });
         // No se llama a window.close(): si esta pestaña se cierra, se cierra la ventana flotante.
         var t0 = Date.now();
         decir("✅ <strong>Ventana flotante activa.</strong> Podés minimizar esta pestaña, pero no la cierres.", "ok");
